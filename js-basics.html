@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JavaScript 基础练习</title>
+  <style>
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f5f7fa;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      border-bottom: 3px solid #3498db;
+      padding-bottom: 12px;
+    }
+    h2 {
+      color: #2980b9;
+      margin-top: 36px;
+    }
+    .section {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    pre {
+      background: #2d2d2d;
+      color: #f8f8f2;
+      padding: 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .output {
+      background: #eafaf1;
+      border-left: 4px solid #2ecc71;
+      padding: 12px 16px;
+      border-radius: 0 6px 6px 0;
+      font-family: monospace;
+      font-size: 14px;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+    .label {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>JavaScript 基础知识练习</h1>
+
+<!-- ===== 一、变量的定义 ===== -->
+<div class="section">
+  <h2>一、变量的定义</h2>
+  <pre id="code1">
+// 使用 var（函数作用域，ES5 及以前）
+var name = "张三";
+
+// 使用 let（块级作用域，推荐用于可变变量）
+let age = 20;
+
+// 使用 const（块级作用域，常量，推荐用于不变的值）
+const school = "大连工业大学";
+
+// 多个变量声明
+let x = 10, y = 20, z = 30;
+
+console.log(name, age, school);
+console.log("x =", x, " y =", y, " z =", z);
+  </pre>
+  <div class="label">运行结果：</div>
+  <div class="output" id="out1"></div>
+</div>
+
+<!-- ===== 二、变量类型 ===== -->
+<div class="section">
+  <h2>二、变量类型</h2>
+  <pre id="code2">
+// 基本数据类型（Primitive Types）
+let numInt    = 42;           // Number（整数）
+let numFloat  = 3.14;         // Number（浮点数）
+let str       = "Hello JS";   // String
+let bool      = true;         // Boolean
+let nothing   = null;         // Null
+let undef;                    // Undefined
+let sym       = Symbol("id"); // Symbol (ES6)
+
+// 引用数据类型
+let arr = [1, 2, 3];                    // Array
+let obj = { brand: "Apple", year: 2024 }; // Object
+let fn  = function() { return "我是函数"; }; // Function
+
+// 用 typeof 检测类型
+console.log("typeof numInt   :", typeof numInt);
+console.log("typeof str      :", typeof str);
+console.log("typeof bool     :", typeof bool);
+console.log("typeof nothing  :", typeof nothing);  // "object" (JS 历史遗留)
+console.log("typeof undef    :", typeof undef);
+console.log("typeof sym      :", typeof sym);
+console.log("typeof arr      :", typeof arr);       // "object"
+console.log("typeof obj      :", typeof obj);
+console.log("typeof fn       :", typeof fn);
+
+// 判断数组用 Array.isArray
+console.log("Array.isArray(arr):", Array.isArray(arr));
+  </pre>
+  <div class="label">运行结果：</div>
+  <div class="output" id="out2"></div>
+</div>
+
+<!-- ===== 三、表达式 ===== -->
+<div class="section">
+  <h2>三、表达式</h2>
+  <pre id="code3">
+// 算术表达式
+let a = 10, b = 3;
+console.log("a + b =", a + b);   // 13
+console.log("a - b =", a - b);   // 7
+console.log("a * b =", a * b);   // 30
+console.log("a / b =", a / b);   // 3.333...
+console.log("a % b =", a % b);   // 1（取余）
+console.log("a ** b =", a ** b); // 1000（幂运算）
+
+// 字符串拼接
+let firstName = "张", lastName = "三";
+let fullName = firstName + lastName;
+console.log("姓名：" + fullName);
+
+// 模板字符串（ES6）
+let age2 = 21;
+console.log(`我叫 ${fullName}，今年 ${age2} 岁。`);
+
+// 比较表达式
+console.log("5 == '5'  :", 5 == "5");   // true  (宽松比较)
+console.log("5 === '5' :", 5 === "5");  // false (严格比较)
+console.log("5 !== '5' :", 5 !== "5");  // true
+
+// 逻辑表达式
+console.log("true && false:", true && false); // false
+console.log("true || false:", true || false); // true
+console.log("!true        :", !true);         // false
+
+// 三元表达式
+let score = 75;
+let grade = score >= 60 ? "及格" : "不及格";
+console.log("成绩：" + score + " → " + grade);
+  </pre>
+  <div class="label">运行结果：</div>
+  <div class="output" id="out3"></div>
+</div>
+
+<!-- ===== 四、流程控制 ===== -->
+<div class="section">
+  <h2>四、流程控制</h2>
+  <pre id="code4">
+// ── if / else if / else ──
+let temperature = 28;
+if (temperature > 35) {
+  console.log("天气：酷热");
+} else if (temperature > 25) {
+  console.log("天气：温暖");
+} else if (temperature > 15) {
+  console.log("天气：凉爽");
+} else {
+  console.log("天气：寒冷");
+}
+
+// ── switch ──
+let day = new Date().getDay(); // 0=周日 … 6=周六
+let dayName;
+switch (day) {
+  case 0: dayName = "周日"; break;
+  case 1: dayName = "周一"; break;
+  case 2: dayName = "周二"; break;
+  case 3: dayName = "周三"; break;
+  case 4: dayName = "周四"; break;
+  case 5: dayName = "周五"; break;
+  case 6: dayName = "周六"; break;
+  default: dayName = "未知";
+}
+console.log("今天是：" + dayName);
+
+// ── for 循环 ──
+console.log("for 循环（1~5 的累加）：");
+let sum = 0;
+for (let i = 1; i <= 5; i++) {
+  sum += i;
+  console.log("  i=" + i + "  sum=" + sum);
+}
+
+// ── while 循环 ──
+let n = 1, product = 1;
+while (n <= 5) {
+  product *= n;
+  n++;
+}
+console.log("5 的阶乘 = " + product);
+
+// ── for...of 遍历数组 ──
+let fruits = ["苹果", "香蕉", "橙子"];
+let fruitStr = "水果列表：";
+for (let fruit of fruits) {
+  fruitStr += fruit + " ";
+}
+console.log(fruitStr);
+
+// ── for...in 遍历对象属性 ──
+let person = { name: "李四", age: 22, city: "大连" };
+console.log("对象属性遍历：");
+for (let key in person) {
+  console.log("  " + key + " → " + person[key]);
+}
+  </pre>
+  <div class="label">运行结果：</div>
+  <div class="output" id="out4"></div>
+</div>
+
+<!-- ===== 五、函数 ===== -->
+<div class="section">
+  <h2>五、函数</h2>
+  <pre id="code5">
+// ── 函数声明（Function Declaration）──
+function greet(name) {
+  return "你好，" + name + "！";
+}
+console.log(greet("王五"));
+
+// ── 函数表达式（Function Expression）──
+const square = function(n) {
+  return n * n;
+};
+console.log("4 的平方 = " + square(4));
+
+// ── 箭头函数（Arrow Function, ES6）──
+const add = (a, b) => a + b;
+console.log("3 + 7 = " + add(3, 7));
+
+// ── 默认参数值 ──
+function power(base, exp = 2) {
+  return Math.pow(base, exp);
+}
+console.log("power(3)   = " + power(3));     // 9
+console.log("power(2,8) = " + power(2, 8)); // 256
+
+// ── 剩余参数（Rest Parameters）──
+function sumAll(...nums) {
+  return nums.reduce((acc, cur) => acc + cur, 0);
+}
+console.log("sumAll(1,2,3,4,5) = " + sumAll(1, 2, 3, 4, 5));
+
+// ── 递归函数 ──
+function factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+console.log("6! = " + factorial(6));
+
+// ── 立即执行函数（IIFE）──
+const result = (function() {
+  let secret = 42;
+  return "IIFE 执行结果：" + secret;
+})();
+console.log(result);
+
+// ── 闭包（Closure）──
+function makeCounter(start = 0) {
+  let count = start;
+  return {
+    increment: () => ++count,
+    decrement: () => --count,
+    value:     () => count
+  };
+}
+const counter = makeCounter(10);
+counter.increment();
+counter.increment();
+counter.decrement();
+console.log("计数器当前值：" + counter.value()); // 11
+  </pre>
+  <div class="label">运行结果：</div>
+  <div class="output" id="out5"></div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────
+// 工具：捕获 console.log 输出到指定 div
+// ─────────────────────────────────────────────────
+function runSection(outputId, fn) {
+  const lines = [];
+  const origLog = console.log;
+  console.log = (...args) => {
+    lines.push(args.map(a => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" "));
+    origLog(...args);
+  };
+  try { fn(); } catch(e) { lines.push("错误：" + e.message); }
+  console.log = origLog;
+  document.getElementById(outputId).textContent = lines.join("\n");
+}
+
+// ─────────────────────────────────────────────────
+// 一、变量的定义
+// ─────────────────────────────────────────────────
+runSection("out1", function() {
+  var name = "张三";
+  let age = 20;
+  const school = "大连工业大学";
+  let x = 10, y = 20, z = 30;
+  console.log(name, age, school);
+  console.log("x =", x, " y =", y, " z =", z);
+});
+
+// ─────────────────────────────────────────────────
+// 二、变量类型
+// ─────────────────────────────────────────────────
+runSection("out2", function() {
+  let numInt    = 42;
+  let numFloat  = 3.14;
+  let str       = "Hello JS";
+  let bool      = true;
+  let nothing   = null;
+  let undef;
+  let sym       = Symbol("id");
+  let arr = [1, 2, 3];
+  let obj = { brand: "Apple", year: 2024 };
+  let fn  = function() { return "我是函数"; };
+
+  console.log("typeof numInt   :", typeof numInt);
+  console.log("typeof str      :", typeof str);
+  console.log("typeof bool     :", typeof bool);
+  console.log("typeof nothing  :", typeof nothing);
+  console.log("typeof undef    :", typeof undef);
+  console.log("typeof sym      :", typeof sym);
+  console.log("typeof arr      :", typeof arr);
+  console.log("typeof obj      :", typeof obj);
+  console.log("typeof fn       :", typeof fn);
+  console.log("Array.isArray(arr):", Array.isArray(arr));
+});
+
+// ─────────────────────────────────────────────────
+// 三、表达式
+// ─────────────────────────────────────────────────
+runSection("out3", function() {
+  let a = 10, b = 3;
+  console.log("a + b =", a + b);
+  console.log("a - b =", a - b);
+  console.log("a * b =", a * b);
+  console.log("a / b =", a / b);
+  console.log("a % b =", a % b);
+  console.log("a ** b =", a ** b);
+
+  let firstName = "张", lastName = "三";
+  let fullName = firstName + lastName;
+  console.log("姓名：" + fullName);
+
+  let age2 = 21;
+  console.log(`我叫 ${fullName}，今年 ${age2} 岁。`);
+
+  console.log("5 == '5'  :", 5 == "5");
+  console.log("5 === '5' :", 5 === "5");
+  console.log("5 !== '5' :", 5 !== "5");
+
+  console.log("true && false:", true && false);
+  console.log("true || false:", true || false);
+  console.log("!true        :", !true);
+
+  let score = 75;
+  let grade = score >= 60 ? "及格" : "不及格";
+  console.log("成绩：" + score + " → " + grade);
+});
+
+// ─────────────────────────────────────────────────
+// 四、流程控制
+// ─────────────────────────────────────────────────
+runSection("out4", function() {
+  let temperature = 28;
+  if (temperature > 35) {
+    console.log("天气：酷热");
+  } else if (temperature > 25) {
+    console.log("天气：温暖");
+  } else if (temperature > 15) {
+    console.log("天气：凉爽");
+  } else {
+    console.log("天气：寒冷");
+  }
+
+  let day = new Date().getDay();
+  let dayName;
+  switch (day) {
+    case 0: dayName = "周日"; break;
+    case 1: dayName = "周一"; break;
+    case 2: dayName = "周二"; break;
+    case 3: dayName = "周三"; break;
+    case 4: dayName = "周四"; break;
+    case 5: dayName = "周五"; break;
+    case 6: dayName = "周六"; break;
+    default: dayName = "未知";
+  }
+  console.log("今天是：" + dayName);
+
+  console.log("for 循环（1~5 的累加）：");
+  let sum = 0;
+  for (let i = 1; i <= 5; i++) {
+    sum += i;
+    console.log("  i=" + i + "  sum=" + sum);
+  }
+
+  let n = 1, product = 1;
+  while (n <= 5) { product *= n; n++; }
+  console.log("5 的阶乘 = " + product);
+
+  let fruits = ["苹果", "香蕉", "橙子"];
+  let fruitStr = "水果列表：";
+  for (let fruit of fruits) { fruitStr += fruit + " "; }
+  console.log(fruitStr);
+
+  let person = { name: "李四", age: 22, city: "大连" };
+  console.log("对象属性遍历：");
+  for (let key in person) {
+    console.log("  " + key + " → " + person[key]);
+  }
+});
+
+// ─────────────────────────────────────────────────
+// 五、函数
+// ─────────────────────────────────────────────────
+runSection("out5", function() {
+  function greet(name) { return "你好，" + name + "！"; }
+  console.log(greet("王五"));
+
+  const square = function(n) { return n * n; };
+  console.log("4 的平方 = " + square(4));
+
+  const add = (a, b) => a + b;
+  console.log("3 + 7 = " + add(3, 7));
+
+  function power(base, exp = 2) { return Math.pow(base, exp); }
+  console.log("power(3)   = " + power(3));
+  console.log("power(2,8) = " + power(2, 8));
+
+  function sumAll(...nums) { return nums.reduce((acc, cur) => acc + cur, 0); }
+  console.log("sumAll(1,2,3,4,5) = " + sumAll(1, 2, 3, 4, 5));
+
+  function factorial(n) { if (n <= 1) return 1; return n * factorial(n - 1); }
+  console.log("6! = " + factorial(6));
+
+  const result = (function() {
+    let secret = 42;
+    return "IIFE 执行结果：" + secret;
+  })();
+  console.log(result);
+
+  function makeCounter(start = 0) {
+    let count = start;
+    return {
+      increment: () => ++count,
+      decrement: () => --count,
+      value:     () => count
+    };
+  }
+  const counter = makeCounter(10);
+  counter.increment();
+  counter.increment();
+  counter.decrement();
+  console.log("计数器当前值：" + counter.value());
+});
+</script>
+
+</body>
+</html>
