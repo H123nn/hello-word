@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>街头篮球 - 投篮高手</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;
+    overflow: hidden;
+  }
+  #gameContainer {
+    position: relative;
+    width: 390px;
+    height: 693px;
+    overflow: hidden;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #uiOverlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+  }
+  /* Screens */
+  .screen {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: all;
+  }
+  .screen.hidden { display: none; }
+
+  /* Start Screen */
+  #startScreen {
+    background: linear-gradient(180deg, #87CEEB 0%, #B8E4F5 40%, #A8D5E8 60%, #C8E6C9 60%, #8BC34A 70%, #6AAF3D 100%);
+  }
+  .game-title {
+    font-size: 38px;
+    font-weight: 900;
+    color: #FF6B35;
+    text-shadow: 3px 3px 0 #FF3D00, 6px 6px 0 rgba(0,0,0,0.2);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+    animation: titleBounce 1.5s ease-in-out infinite;
+  }
+  .game-subtitle {
+    font-size: 16px;
+    color: #fff;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+    margin-bottom: 40px;
+    letter-spacing: 5px;
+  }
+  @keyframes titleBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .big-basketball {
+    width: 120px;
+    height: 120px;
+    background: radial-gradient(circle at 35% 35%, #FF9800, #E65100);
+    border-radius: 50%;
+    margin-bottom: 40px;
+    position: relative;
+    animation: ballSpin 3s linear infinite;
+    box-shadow: inset -10px -10px 20px rgba(0,0,0,0.3), 8px 8px 20px rgba(0,0,0,0.3);
+  }
+  .big-basketball::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 8%;
+    width: 84%;
+    height: 3px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 50%;
+    transform: translateY(-50%);
+  }
+  .big-basketball::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 8%;
+    width: 3px;
+    height: 84%;
+    background: rgba(0,0,0,0.4);
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+  @keyframes ballSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .start-btn {
+    background: linear-gradient(180deg, #FF9800 0%, #F57C00 100%);
+    border: none;
+    border-radius: 50px;
+    padding: 16px 60px;
+    font-size: 22px;
+    font-weight: 900;
+    color: white;
+    cursor: pointer;
+    letter-spacing: 4px;
+    box-shadow: 0 6px 0 #E65100, 0 8px 20px rgba(0,0,0,0.3);
+    transition: all 0.1s;
+    pointer-events: all;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .start-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #E65100, 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .high-score-display {
+    margin-top: 20px;
+    color: rgba(255,255,255,0.9);
+    font-size: 14px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  /* Game Over Screen */
+  #gameOverScreen {
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(10px);
+  }
+  .result-panel {
+    background: linear-gradient(180deg, #FFF8E1 0%, #FFECB3 100%);
+    border-radius: 24px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    min-width: 280px;
+  }
+  .result-title {
+    font-size: 28px;
+    font-weight: 900;
+    color: #FF6B35;
+    margin-bottom: 6px;
+  }
+  .result-level {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 20px;
+  }
+  .result-score {
+    font-size: 60px;
+    font-weight: 900;
+    color: #FF9800;
+    text-shadow: 2px 2px 0 #E65100;
+    line-height: 1;
+  }
+  .result-score-label {
+    font-size: 13px;
+    color: #888;
+    margin-top: 4px;
+    margin-bottom: 20px;
+  }
+  .result-stats {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .stat-item {
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: 900;
+    color: #333;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #888;
+  }
+  .result-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .result-btn {
+    border: none;
+    border-radius: 30px;
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    pointer-events: all;
+    transition: all 0.1s;
+  }
+  .result-btn:active { transform: scale(0.95); }
+  .btn-restart {
+    background: linear-gradient(180deg, #FF9800, #F57C00);
+    color: white;
+    box-shadow: 0 4px 0 #E65100;
+  }
+  .btn-menu {
+    background: linear-gradient(180deg, #E0E0E0, #BDBDBD);
+    color: #555;
+    box-shadow: 0 4px 0 #9E9E9E;
+  }
+
+  /* HUD */
+  #gameHUD {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 16px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .hud-box {
+    background: rgba(255,255,255,0.92);
+    border-radius: 14px;
+    padding: 8px 16px;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    min-width: 70px;
+  }
+  .hud-value {
+    font-size: 26px;
+    font-weight: 900;
+    color: #FF6B35;
+    line-height: 1;
+  }
+  .hud-label {
+    font-size: 10px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .hud-timer {
+    font-size: 32px;
+    font-weight: 900;
+    color: #333;
+  }
+  .hud-timer.urgent { color: #F44336; animation: timerPulse 0.5s ease-in-out infinite; }
+  @keyframes timerPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+
+  /* Level badge */
+  .level-badge {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #AB47BC, #7B1FA2);
+    color: white;
+    border-radius: 20px;
+    padding: 4px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+
+  /* Floating score popup */
+  .float-score {
+    position: absolute;
+    font-size: 32px;
+    font-weight: 900;
+    color: #FFD700;
+    text-shadow: 2px 2px 0 #FF8C00, 0 0 15px rgba(255,215,0,0.8);
+    pointer-events: none;
+    animation: floatUp 1.2s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.8); }
+  }
+
+  /* Combo indicator */
+  .combo-popup {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 40px;
+    font-weight: 900;
+    color: #FF6B35;
+    text-shadow: 3px 3px 0 #FF3D00;
+    pointer-events: none;
+    animation: comboPop 0.8s ease-out forwards;
+  }
+  @keyframes comboPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  /* Aim guide */
+  #aimGuide {
+    position: absolute;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.7);
+    font-size: 13px;
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    animation: fadeGuide 3s ease-out forwards;
+  }
+  @keyframes fadeGuide {
+    0%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+  <canvas id="gameCanvas" width="390" height="693"></canvas>
+
+  <!-- Start Screen -->
+  <div class="screen" id="startScreen">
+    <div class="game-title">街头篮球</div>
+    <div class="game-subtitle">投篮高手</div>
+    <div class="big-basketball"></div>
+    <button class="start-btn" id="startBtn">开始游戏</button>
+    <div class="high-score-display" id="highScoreDisplay">最高分：0</div>
+  </div>
+
+  <!-- Game HUD -->
+  <div id="gameHUD" class="hidden">
+    <div class="hud-box">
+      <div class="hud-value" id="hudScore">0</div>
+      <div class="hud-label">得分</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-value hud-timer" id="hudTimer">30</div>
+      <div class="hud-label">秒</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-value" id="hudBalls">5</div>
+      <div class="hud-label">球数</div>
+    </div>
+  </div>
+  <div class="level-badge hidden" id="levelBadge">第 1 关</div>
+
+  <!-- Game Over Screen -->
+  <div class="screen hidden" id="gameOverScreen">
+    <div class="result-panel">
+      <div class="result-title" id="resultTitle">游戏结束</div>
+      <div class="result-level" id="resultLevel">第1关</div>
+      <div class="result-score" id="resultScore">0</div>
+      <div class="result-score-label">总得分</div>
+      <div class="result-stats">
+        <div class="stat-item">
+          <div class="stat-value" id="resultShots">0</div>
+          <div class="stat-label">投篮</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="resultHits">0</div>
+          <div class="stat-label">命中</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="resultRate">0%</div>
+          <div class="stat-label">命中率</div>
+        </div>
+      </div>
+      <div class="result-buttons">
+        <button class="result-btn btn-restart" id="restartBtn">再来一局</button>
+        <button class="result-btn btn-menu" id="menuBtn">主菜单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  BASKETBALL GAME ENGINE
+// ============================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// ── Utility ──────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+// ── Colours ───────────────────────────────────────────────────
+const PALETTE = {
+  sky: '#87CEEB', skyLow: '#B8E4F5',
+  floor: '#E8D5A3', floorLine: '#D4BC88',
+  wall: '#F5F0E8', wallAccent: '#E8DDD0',
+  hoop: '#FF6B00', hoopRim: '#E55A00',
+  net: '#FFFFFF',
+  ball: '#FF8C00', ballDark: '#E65100', ballLine: 'rgba(0,0,0,0.35)',
+  shadow: 'rgba(0,0,0,0.15)',
+  star: '#FFD700',
+  particle: ['#FFD700','#FF8C00','#FF3D00','#FFEB3B','#FFA726'],
+};
+
+// ── Game State ────────────────────────────────────────────────
+const STATE = { IDLE:'idle', AIM:'aim', FLYING:'flying', RESULT:'result' };
+let gs; // game state object
+
+function initGameState(level = 1) {
+  const levels = getLevelConfig(level);
+  return {
+    phase: STATE.IDLE,
+    level,
+    score: 0,
+    totalShots: 0,
+    totalHits: 0,
+    combo: 0,
+    maxCombo: 0,
+    ballsLeft: levels.balls,
+    timeLeft: levels.time,
+    timerActive: false,
+    hoopX: levels.hoopX,
+    hoopY: levels.hoopY,
+    hoopMoveDir: 1,
+    hoopMoveSpeed: levels.hoopSpeed,
+    hoopMoveRange: levels.hoopRange,
+    hoopStartX: levels.hoopX,
+    ball: null,
+    particles: [],
+    floatScores: [],
+    stars: [],
+    dragStart: null,
+    dragCurrent: null,
+    isDragging: false,
+    showAimGuide: true,
+    frameCount: 0,
+    lastTime: 0,
+    bgType: levels.bgType,
+    perfectRim: false,
+  };
+}
+
+function getLevelConfig(level) {
+  const configs = [
+    { balls:8, time:40, hoopX:240, hoopY:200, hoopSpeed:0, hoopRange:0, bgType:'indoor' },
+    { balls:7, time:35, hoopX:220, hoopY:185, hoopSpeed:0.4, hoopRange:60, bgType:'indoor' },
+    { balls:6, time:30, hoopX:250, hoopY:175, hoopSpeed:0.7, hoopRange:90, bgType:'street' },
+    { balls:5, time:28, hoopX:230, hoopY:165, hoopSpeed:1.0, hoopRange:110, bgType:'street' },
+    { balls:5, time:25, hoopX:240, hoopY:155, hoopSpeed:1.3, hoopRange:130, bgType:'street' },
+  ];
+  return configs[Math.min(level - 1, configs.length - 1)] || configs[configs.length-1];
+}
+
+const BALL_RADIUS = 18;
+const HOOP_W = 54;
+const HOOP_THICKNESS = 5;
+const BACKBOARD_W = 70;
+const BACKBOARD_H = 50;
+const BALL_SPAWN_X = 100;
+const BALL_SPAWN_Y = H - 100;
+const PLAYER_X = 70;
+const PLAYER_Y = H - 60;
+const GRAVITY = 0.38;
+
+// ── Particle / Float score ────────────────────────────────────
+function spawnParticles(x, y, count, color) {
+  for (let i = 0; i < count; i++) {
+    const angle = rnd(0, Math.PI * 2);
+    const speed = rnd(2, 7);
+    gs.particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - rnd(1, 3),
+      life: 1,
+      decay: rnd(0.02, 0.05),
+      r: rnd(3, 8),
+      color: color || PALETTE.particle[Math.floor(rnd(0, PALETTE.particle.length))],
+    });
+  }
+}
+
+function spawnStars(x, y, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = rnd(0, Math.PI * 2);
+    const speed = rnd(1.5, 5);
+    gs.stars.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - rnd(0, 2),
+      life: 1,
+      decay: rnd(0.02, 0.04),
+      size: rnd(8, 20),
+    });
+  }
+}
+
+function addFloatScore(x, y, pts, isBonus) {
+  const el = document.createElement('div');
+  el.className = 'float-score';
+  el.textContent = (isBonus ? '🔥 COMBO×' + gs.combo + '  ' : '') + '+' + pts;
+  el.style.left = (x / W * 100) + '%';
+  el.style.top = (y / H * 100) + '%';
+  el.style.fontSize = isBonus ? '28px' : '32px';
+  $('gameContainer').appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+function showComboPopup(text) {
+  const el = document.createElement('div');
+  el.className = 'combo-popup';
+  el.textContent = text;
+  $('gameContainer').appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+// ── Drawing ───────────────────────────────────────────────────
+function drawBackground() {
+  if (gs.bgType === 'indoor') {
+    // Sky / wall
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+    wallGrad.addColorStop(0, '#EAF4FB');
+    wallGrad.addColorStop(1, '#D8ECFA');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, W, H * 0.62);
+
+    // Wall graffiti deco circles
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = '#FF6B00';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(60 + i * 90, 120 + Math.sin(i) * 30, 25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floor
+    const floorGrad = ctx.createLinearGradient(0, H * 0.62, 0, H);
+    floorGrad.addColorStop(0, '#C8A96E');
+    floorGrad.addColorStop(0.3, '#D4B87A');
+    floorGrad.addColorStop(1, '#B89860');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, H * 0.62, W, H * 0.38);
+
+    // Court lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.62 + 2);
+    ctx.lineTo(W, H * 0.62 + 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Three-point arc
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(BALL_SPAWN_X, H * 0.62, 150, Math.PI, 0, false);
+    ctx.stroke();
+  } else {
+    // Street court
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.58);
+    skyGrad.addColorStop(0, '#FF8C42');
+    skyGrad.addColorStop(0.5, '#FFB347');
+    skyGrad.addColorStop(1, '#FFD580');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H * 0.58);
+
+    // Graffiti wall
+    ctx.fillStyle = '#7C7C7C';
+    ctx.fillRect(0, H * 0.35, W, H * 0.25);
+    // Graffiti rects
+    const grafColors = ['#FF5722','#4CAF50','#2196F3','#9C27B0','#FF9800'];
+    const grafData = [
+      [10, H*0.37, 80, 28], [100, H*0.39, 60, 22], [170, H*0.36, 90, 30],
+      [270, H*0.38, 70, 25], [320, H*0.37, 60, 32],
+    ];
+    grafData.forEach((d, i) => {
+      ctx.fillStyle = grafColors[i % grafColors.length];
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.roundRect(d[0], d[1], d[2], d[3], 4);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Concrete floor
+    const floorGrad = ctx.createLinearGradient(0, H * 0.58, 0, H);
+    floorGrad.addColorStop(0, '#9E9E9E');
+    floorGrad.addColorStop(1, '#757575');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, H * 0.58, W, H * 0.42);
+
+    // Court lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.58 + 2);
+    ctx.lineTo(W, H * 0.58 + 2);
+    ctx.stroke();
+
+    // Lamp post
+    ctx.fillStyle = '#5D4037';
+    ctx.fillRect(W - 28, H * 0.3, 8, H * 0.28);
+    ctx.fillStyle = '#FFF176';
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(W - 24, H * 0.3, 20, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawHoop(x, y) {
+  const hw = HOOP_W / 2;
+  // Backboard
+  ctx.fillStyle = 'rgba(200,230,255,0.85)';
+  ctx.strokeStyle = '#90CAF9';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(x - BACKBOARD_W / 2, y - BACKBOARD_H - 10, BACKBOARD_W, BACKBOARD_H, 4);
+  ctx.fill();
+  ctx.stroke();
+  // Backboard square
+  ctx.strokeStyle = '#FF8C00';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(x - 16, y - BACKBOARD_H - 6, 32, 22);
+
+  // Pole / arm
+  ctx.fillStyle = '#9E9E9E';
+  ctx.fillRect(x + hw - 6, y - BACKBOARD_H - 10, 8, BACKBOARD_H + 10 + 6);
+
+  // Rim shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 8, hw + 4, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rim
+  ctx.strokeStyle = PALETTE.hoopRim;
+  ctx.lineWidth = HOOP_THICKNESS;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - hw, y);
+  ctx.lineTo(x + hw, y);
+  ctx.stroke();
+  // Front rim dots
+  ctx.fillStyle = PALETTE.hoop;
+  ctx.beginPath(); ctx.arc(x - hw, y, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + hw, y, 4, 0, Math.PI * 2); ctx.fill();
+
+  // Net
+  const netSegs = 6;
+  const netH = 32;
+  for (let i = 0; i <= netSegs; i++) {
+    const nx = x - hw + (HOOP_W / netSegs) * i;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(nx, y);
+    const bx = x + (nx - x) * 0.5;
+    ctx.lineTo(bx, y + netH);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 3; i++) {
+    const ny = y + (netH / 3) * (i + 1);
+    const shrink = (i + 1) * 4;
+    ctx.beginPath();
+    ctx.moveTo(x - hw + shrink, ny);
+    ctx.lineTo(x + hw - shrink, ny);
+    ctx.stroke();
+  }
+}
+
+function drawBall(x, y, r, spin) {
+  // Shadow
+  ctx.fillStyle = PALETTE.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x, H - 20, r * 1.2, r * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(spin || 0);
+
+  // Body
+  const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+  grad.addColorStop(0, '#FFCC80');
+  grad.addColorStop(0.4, PALETTE.ball);
+  grad.addColorStop(1, PALETTE.ballDark);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lines
+  ctx.strokeStyle = PALETTE.ballLine;
+  ctx.lineWidth = 2;
+  // Horizontal
+  ctx.beginPath();
+  ctx.moveTo(-r, 0);
+  ctx.lineTo(r, 0);
+  ctx.stroke();
+  // Vertical
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(0, r);
+  ctx.stroke();
+  // Curve lines
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.55, Math.PI * 0.1, Math.PI * 0.9);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.55, Math.PI * 1.1, Math.PI * 1.9);
+  ctx.stroke();
+
+  // Highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.25, -r * 0.3, r * 0.25, r * 0.15, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawPlayer() {
+  const px = PLAYER_X, py = PLAYER_Y;
+  const isAiming = gs.isDragging;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.beginPath();
+  ctx.ellipse(px, py, 22, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Legs
+  ctx.fillStyle = '#1565C0';
+  if (isAiming) {
+    // Bent knees
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py - 28, 9, 30, 4);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(px + 1, py - 28, 9, 30, 4);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.roundRect(px - 10, py - 32, 9, 34, 4);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(px + 1, py - 32, 9, 34, 4);
+    ctx.fill();
+  }
+
+  // Shoes
+  ctx.fillStyle = '#FF6B35';
+  ctx.beginPath(); ctx.ellipse(px - 6, py, 11, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(px + 6, py, 11, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Body (jersey)
+  ctx.fillStyle = '#42A5F5';
+  ctx.strokeStyle = '#1565C0';
+  ctx.lineWidth = 2;
+  const bodyY = isAiming ? py - 70 : py - 64;
+  ctx.beginPath();
+  ctx.roundRect(px - 16, bodyY, 32, isAiming ? 42 : 36, 8);
+  ctx.fill(); ctx.stroke();
+
+  // Jersey number 7
+  ctx.fillStyle = 'white';
+  ctx.font = 'bold 14px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('7', px, bodyY + (isAiming ? 21 : 18));
+
+  // Arms
+  ctx.strokeStyle = '#E3A87B';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  if (isAiming && gs.dragCurrent) {
+    // Arm raised toward hoop
+    ctx.beginPath();
+    ctx.moveTo(px - 16, bodyY + 10);
+    ctx.quadraticCurveTo(px - 30, bodyY - 5, px - 20, bodyY - 20);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(px + 16, bodyY + 10);
+    ctx.quadraticCurveTo(px + 30, bodyY - 5, px + 18, bodyY - 22);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(px - 16, bodyY + 10);
+    ctx.lineTo(px - 28, bodyY + 26);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(px + 16, bodyY + 10);
+    ctx.lineTo(px + 28, bodyY + 26);
+    ctx.stroke();
+  }
+
+  // Head
+  ctx.fillStyle = '#E3A87B';
+  ctx.beginPath();
+  ctx.arc(px, bodyY - 16, 18, 0, Math.PI * 2);
+  ctx.fill();
+  // Hair
+  ctx.fillStyle = '#3E2723';
+  ctx.beginPath();
+  ctx.arc(px, bodyY - 24, 14, Math.PI, 0);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(px - 14, bodyY - 30, 6, 10, 3);
+  ctx.fill();
+  // Eyes
+  ctx.fillStyle = 'white';
+  ctx.beginPath(); ctx.arc(px - 6, bodyY - 16, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(px + 6, bodyY - 16, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#333';
+  ctx.beginPath(); ctx.arc(px - 5, bodyY - 16, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(px + 7, bodyY - 16, 2, 0, Math.PI * 2); ctx.fill();
+  // Smile
+  ctx.strokeStyle = '#C47B5A';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(px, bodyY - 12, 5, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+  // Headband
+  ctx.fillStyle = '#FF6B35';
+  ctx.beginPath();
+  ctx.roundRect(px - 14, bodyY - 30, 28, 6, 3);
+  ctx.fill();
+}
+
+function drawAimTrajectory() {
+  if (!gs.isDragging || !gs.dragStart || !gs.dragCurrent) return;
+  const dx = gs.dragStart.x - gs.dragCurrent.x;
+  const dy = gs.dragStart.y - gs.dragCurrent.y;
+  const speed = Math.min(Math.hypot(dx, dy) * 0.16, 18);
+  if (speed < 1) return;
+  const angle = Math.atan2(dy, dx);
+  let vx = Math.cos(angle) * speed;
+  let vy = Math.sin(angle) * speed;
+  let sx = BALL_SPAWN_X, sy = BALL_SPAWN_Y;
+  ctx.setLineDash([6, 8]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  for (let i = 0; i < 22; i++) {
+    sx += vx;
+    sy += vy;
+    vy += GRAVITY;
+    if (sy > H) break;
+    ctx.lineTo(sx, sy);
+    const alpha = 0.55 - i * 0.025;
+    if (alpha <= 0) break;
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Arrowhead
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawParticles() {
+  gs.particles.forEach(p => {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function drawStars() {
+  gs.stars.forEach(s => {
+    ctx.save();
+    ctx.globalAlpha = s.life;
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.life * Math.PI);
+    ctx.fillStyle = PALETTE.star;
+    ctx.shadowColor = '#FFD700';
+    ctx.shadowBlur = 8;
+    drawStar(ctx, 0, 0, 5, s.size, s.size * 0.45);
+    ctx.restore();
+  });
+  ctx.shadowBlur = 0;
+}
+
+function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+  let rot = (Math.PI / 2) * 3;
+  const step = Math.PI / spikes;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerR);
+  for (let i = 0; i < spikes; i++) {
+    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+    rot += step;
+    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+    rot += step;
+  }
+  ctx.lineTo(cx, cy - outerR);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawFlyingBall() {
+  if (!gs.ball) return;
+  drawBall(gs.ball.x, gs.ball.y, BALL_RADIUS, gs.ball.spin);
+}
+
+function drawIdleBall() {
+  if (gs.phase !== STATE.IDLE && gs.phase !== STATE.AIM) return;
+  drawBall(BALL_SPAWN_X, BALL_SPAWN_Y, BALL_RADIUS, 0);
+}
+
+// ── Physics & Logic ───────────────────────────────────────────
+function updateBall(dt) {
+  if (!gs.ball) return;
+  const b = gs.ball;
+  b.vy += GRAVITY;
+  b.x += b.vx;
+  b.y += b.vy;
+  b.spin += b.vx * 0.04;
+
+  // Ground bounce (game over ball)
+  if (b.y + BALL_RADIUS > H - 15) {
+    b.y = H - 15 - BALL_RADIUS;
+    b.vy *= -0.35;
+    b.vx *= 0.7;
+    if (Math.abs(b.vy) < 1.5) {
+      b.vy = 0;
+      b.vx *= 0.5;
+    }
+    if (Math.abs(b.vx) < 0.5 && Math.abs(b.vy) < 0.5) {
+      endTurn(false);
+      return;
+    }
+  }
+  // Out of bounds left/right
+  if (b.x < -50 || b.x > W + 50) { endTurn(false); return; }
+
+  // Rim collision
+  const hx = gs.hoopX, hy = gs.hoopY;
+  const rimLeft = hx - HOOP_W / 2, rimRight = hx + HOOP_W / 2;
+  const rimY = hy;
+
+  // Check if ball goes through hoop
+  if (b.prevY !== undefined && b.prevY < rimY && b.y >= rimY) {
+    if (b.x >= rimLeft + BALL_RADIUS && b.x <= rimRight - BALL_RADIUS) {
+      // SCORE!
+      onScore(b.x, b.y);
+      return;
+    }
+  }
+  b.prevY = b.y;
+
+  // Rim bounce left
+  if (Math.abs(b.x - rimLeft) < HOOP_THICKNESS + BALL_RADIUS &&
+      Math.abs(b.y - rimY) < BALL_RADIUS + HOOP_THICKNESS) {
+    if (b.x < rimLeft) { b.x = rimLeft - BALL_RADIUS - HOOP_THICKNESS; b.vx = Math.abs(b.vx) * -0.6; }
+    else { b.vx = Math.abs(b.vx) * 0.6; }
+    b.vy *= 0.7;
+    spawnParticles(b.x, b.y, 4, '#FF6B00');
+  }
+  // Rim bounce right
+  if (Math.abs(b.x - rimRight) < HOOP_THICKNESS + BALL_RADIUS &&
+      Math.abs(b.y - rimY) < BALL_RADIUS + HOOP_THICKNESS) {
+    if (b.x > rimRight) { b.x = rimRight + BALL_RADIUS + HOOP_THICKNESS; b.vx = Math.abs(b.vx) * 0.6; }
+    else { b.vx = Math.abs(b.vx) * -0.6; }
+    b.vy *= 0.7;
+    spawnParticles(b.x, b.y, 4, '#FF6B00');
+  }
+
+  // Backboard
+  const bbLeft = hx - BACKBOARD_W / 2, bbRight = hx + BACKBOARD_W / 2;
+  const bbTop = hy - BACKBOARD_H - 10, bbBot = hy - 10;
+  if (b.x > bbLeft && b.x < bbRight && b.y > bbTop && b.y < bbBot) {
+    if (b.prevX !== undefined) {
+      if (b.prevX <= bbLeft) { b.x = bbLeft - BALL_RADIUS; b.vx = -Math.abs(b.vx) * 0.5; }
+      else if (b.prevX >= bbRight) { b.x = bbRight + BALL_RADIUS; b.vx = Math.abs(b.vx) * 0.5; }
+      else if (b.vy > 0) { b.y = bbTop - BALL_RADIUS; b.vy = -Math.abs(b.vy) * 0.4; }
+      else { b.y = bbBot + BALL_RADIUS; b.vy = Math.abs(b.vy) * 0.3; }
+    }
+    b.vx *= 0.8;
+    spawnParticles(b.x, b.y, 3, '#90CAF9');
+  }
+  b.prevX = b.x;
+}
+
+function onScore(bx, by) {
+  gs.totalHits++;
+  gs.combo++;
+  if (gs.combo > gs.maxCombo) gs.maxCombo = gs.combo;
+
+  // Points: base 2, combo bonus
+  const isPerfect = (bx > gs.hoopX - 8 && bx < gs.hoopX + 8);
+  let pts = isPerfect ? 3 : 2;
+  if (gs.combo >= 3) pts += Math.floor(gs.combo / 2);
+
+  gs.score += pts;
+  $('hudScore').textContent = gs.score;
+
+  // Effects
+  spawnParticles(bx, by, 20, null);
+  spawnStars(bx, by, 8);
+  addFloatScore(bx * (390 / W), by * (693 / H), pts, gs.combo >= 3);
+  if (gs.combo === 3) showComboPopup('🔥 三连！');
+  else if (gs.combo === 5) showComboPopup('💥 五连！');
+  else if (gs.combo >= 7) showComboPopup('🚀 超神！');
+
+  gs.ball = null;
+  endTurn(true);
+}
+
+function endTurn(scored) {
+  if (!scored) {
+    gs.combo = 0;
+  }
+  gs.ball = null;
+  gs.ballsLeft--;
+  $('hudBalls').textContent = gs.ballsLeft;
+
+  if (gs.ballsLeft <= 0 || gs.timeLeft <= 0) {
+    setTimeout(showGameOver, scored ? 600 : 300);
+    return;
+  }
+  gs.phase = STATE.IDLE;
+}
+
+function updateHoop(dt) {
+  if (gs.hoopMoveSpeed === 0) return;
+  gs.hoopX += gs.hoopMoveDir * gs.hoopMoveSpeed;
+  if (gs.hoopX > gs.hoopStartX + gs.hoopMoveRange) gs.hoopMoveDir = -1;
+  if (gs.hoopX < gs.hoopStartX - gs.hoopMoveRange) gs.hoopMoveDir = 1;
+}
+
+function updateParticles() {
+  gs.particles = gs.particles.filter(p => {
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.12; p.vx *= 0.97;
+    p.life -= p.decay;
+    return p.life > 0;
+  });
+  gs.stars = gs.stars.filter(s => {
+    s.x += s.vx; s.y += s.vy;
+    s.vy += 0.08;
+    s.life -= s.decay;
+    return s.life > 0;
+  });
+}
+
+// ── Timer ─────────────────────────────────────────────────────
+let timerInterval = null;
+function startTimer() {
+  clearInterval(timerInterval);
+  gs.timerActive = true;
+  timerInterval = setInterval(() => {
+    if (!gs.timerActive) return;
+    gs.timeLeft = Math.max(0, gs.timeLeft - 1);
+    const el = $('hudTimer');
+    el.textContent = gs.timeLeft;
+    if (gs.timeLeft <= 10) el.classList.add('urgent');
+    else el.classList.remove('urgent');
+    if (gs.timeLeft <= 0) {
+      clearInterval(timerInterval);
+      showGameOver();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  gs.timerActive = false;
+  clearInterval(timerInterval);
+}
+
+// ── Input ─────────────────────────────────────────────────────
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width, scaleY = H / rect.height;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+}
+
+function onDragStart(e) {
+  if (gs.phase !== STATE.IDLE) return;
+  e.preventDefault();
+  const pos = getPos(e);
+  gs.dragStart = pos;
+  gs.dragCurrent = pos;
+  gs.isDragging = true;
+  gs.phase = STATE.AIM;
+  if (!gs.timerActive) startTimer();
+}
+
+function onDragMove(e) {
+  if (!gs.isDragging) return;
+  e.preventDefault();
+  gs.dragCurrent = getPos(e);
+}
+
+function onDragEnd(e) {
+  if (!gs.isDragging || gs.phase !== STATE.AIM) return;
+  e.preventDefault();
+  const dx = gs.dragStart.x - gs.dragCurrent.x;
+  const dy = gs.dragStart.y - gs.dragCurrent.y;
+  const power = Math.min(Math.hypot(dx, dy) * 0.16, 18);
+  if (power < 2) {
+    gs.isDragging = false;
+    gs.phase = STATE.IDLE;
+    return;
+  }
+  const angle = Math.atan2(dy, dx);
+  gs.ball = {
+    x: BALL_SPAWN_X, y: BALL_SPAWN_Y,
+    vx: Math.cos(angle) * power,
+    vy: Math.sin(angle) * power,
+    spin: 0,
+    prevX: BALL_SPAWN_X, prevY: BALL_SPAWN_Y,
+  };
+  gs.totalShots++;
+  gs.phase = STATE.FLYING;
+  gs.isDragging = false;
+}
+
+canvas.addEventListener('mousedown', onDragStart);
+canvas.addEventListener('mousemove', onDragMove);
+canvas.addEventListener('mouseup', onDragEnd);
+canvas.addEventListener('touchstart', onDragStart, { passive: false });
+canvas.addEventListener('touchmove', onDragMove, { passive: false });
+canvas.addEventListener('touchend', onDragEnd, { passive: false });
+
+// ── Screens ───────────────────────────────────────────────────
+let highScore = parseInt(localStorage.getItem('bbHighScore') || '0');
+$('highScoreDisplay').textContent = '最高分：' + highScore;
+
+function showStart() {
+  stopTimer();
+  $('startScreen').classList.remove('hidden');
+  $('gameOverScreen').classList.add('hidden');
+  $('gameHUD').classList.add('hidden');
+  $('levelBadge').classList.add('hidden');
+}
+
+function startGame(level = 1) {
+  gs = initGameState(level);
+  $('startScreen').classList.add('hidden');
+  $('gameOverScreen').classList.add('hidden');
+  $('gameHUD').classList.remove('hidden');
+  $('levelBadge').classList.remove('hidden');
+  $('levelBadge').textContent = '第 ' + level + ' 关';
+  $('hudScore').textContent = '0';
+  $('hudTimer').textContent = gs.timeLeft;
+  $('hudTimer').classList.remove('urgent');
+  $('hudBalls').textContent = gs.ballsLeft;
+  gs.showAimGuide = level === 1;
+  if (gs.showAimGuide) {
+    const g = document.getElementById('aimGuide') || (() => {
+      const el = document.createElement('div');
+      el.id = 'aimGuide'; el.className = 'hidden';
+      el.textContent = '👆 向篮筐方向拖拽投篮！';
+      $('gameContainer').appendChild(el);
+      return el;
+    })();
+    g.classList.remove('hidden');
+    setTimeout(() => g.classList.add('hidden'), 3500);
+  }
+}
+
+function showGameOver() {
+  stopTimer();
+  gs.phase = STATE.RESULT;
+
+  if (gs.score > highScore) {
+    highScore = gs.score;
+    localStorage.setItem('bbHighScore', highScore);
+    $('highScoreDisplay').textContent = '最高分：' + highScore;
+    $('resultTitle').textContent = '🏆 新纪录！';
+  } else {
+    $('resultTitle').textContent = '游戏结束';
+  }
+  $('resultLevel').textContent = '第 ' + gs.level + ' 关';
+  $('resultScore').textContent = gs.score;
+  $('resultShots').textContent = gs.totalShots;
+  $('resultHits').textContent = gs.totalHits;
+  $('resultRate').textContent = gs.totalShots > 0
+    ? Math.round(gs.totalHits / gs.totalShots * 100) + '%' : '0%';
+  $('gameOverScreen').classList.remove('hidden');
+}
+
+$('startBtn').addEventListener('click', () => startGame(1));
+$('restartBtn').addEventListener('click', () => {
+  $('gameOverScreen').classList.add('hidden');
+  startGame(gs ? gs.level : 1);
+});
+$('menuBtn').addEventListener('click', () => {
+  $('gameHUD').classList.add('hidden');
+  $('levelBadge').classList.add('hidden');
+  showStart();
+});
+
+// ── Main Loop ─────────────────────────────────────────────────
+let animId;
+function gameLoop(timestamp) {
+  const dt = Math.min((timestamp - (gs?.lastTime || timestamp)) / 16, 3);
+  if (gs) gs.lastTime = timestamp;
+  ctx.clearRect(0, 0, W, H);
+
+  if (gs && gs.phase !== STATE.RESULT) {
+    // Draw scene
+    drawBackground();
+    drawHoop(gs.hoopX, gs.hoopY);
+    drawPlayer();
+    drawAimTrajectory();
+    drawIdleBall();
+    drawFlyingBall();
+    drawParticles();
+    drawStars();
+
+    // Update
+    if (gs.phase === STATE.FLYING) updateBall(dt);
+    updateHoop(dt);
+    updateParticles();
+    gs.frameCount++;
+  } else if (!gs) {
+    // Start screen background
+    ctx.fillStyle = '#87CEEB';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  animId = requestAnimationFrame(gameLoop);
+}
+
+// ── Boot ──────────────────────────────────────────────────────
+gs = null;
+showStart();
+animId = requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
