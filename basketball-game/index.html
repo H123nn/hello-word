@@ -397,6 +397,24 @@ const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+// roundRect polyfill for older browsers
+if (!ctx.roundRect) {
+  ctx.roundRect = function(x, y, w, h, r) {
+    if (typeof r === 'number') r = { tl: r, tr: r, br: r, bl: r };
+    this.beginPath();
+    this.moveTo(x + r.tl, y);
+    this.lineTo(x + w - r.tr, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+    this.lineTo(x + w, y + h - r.br);
+    this.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+    this.lineTo(x + r.bl, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+    this.lineTo(x, y + r.tl);
+    this.quadraticCurveTo(x, y, x + r.tl, y);
+    this.closePath();
+  };
+}
+
 // ── Colours ───────────────────────────────────────────────────
 const PALETTE = {
   sky: '#87CEEB', skyLow: '#B8E4F5',
@@ -505,11 +523,14 @@ function spawnStars(x, y, count) {
 function addFloatScore(x, y, pts, isBonus) {
   const el = document.createElement('div');
   el.className = 'float-score';
-  el.textContent = (isBonus ? '🔥 COMBO×' + gs.combo + '  ' : '') + '+' + pts;
-  el.style.left = (x / W * 100) + '%';
-  el.style.top = (y / H * 100) + '%';
+  el.textContent = (isBonus ? 'COMBOx' + gs.combo + '  ' : '') + '+' + pts;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = 390 / rect.width, scaleY = 693 / rect.height;
+  el.style.left = (rect.left + x / scaleX) + 'px';
+  el.style.top = (rect.top + y / scaleY) + 'px';
+  el.style.position = 'fixed';
   el.style.fontSize = isBonus ? '28px' : '32px';
-  $('gameContainer').appendChild(el);
+  document.body.appendChild(el);
   el.addEventListener('animationend', () => el.remove());
 }
 
@@ -733,7 +754,7 @@ function drawBall(x, y, r, spin) {
 
 function drawPlayer() {
   const px = PLAYER_X, py = PLAYER_Y;
-  const isAiming = gs.isDragging;
+  const isAiming = gs && gs.isDragging;
 
   // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.12)';
@@ -921,7 +942,7 @@ function drawFlyingBall() {
 }
 
 function drawIdleBall() {
-  if (gs.phase !== STATE.IDLE && gs.phase !== STATE.AIM) return;
+  if (!gs || (gs.phase !== STATE.IDLE && gs.phase !== STATE.AIM)) return;
   drawBall(BALL_SPAWN_X, BALL_SPAWN_Y, BALL_RADIUS, 0);
 }
 
@@ -1015,7 +1036,7 @@ function onScore(bx, by) {
   // Effects
   spawnParticles(bx, by, 20, null);
   spawnStars(bx, by, 8);
-  addFloatScore(bx * (390 / W), by * (693 / H), pts, gs.combo >= 3);
+  addFloatScore(bx, by, pts, gs.combo >= 3);
   if (gs.combo === 3) showComboPopup('🔥 三连！');
   else if (gs.combo === 5) showComboPopup('💥 五连！');
   else if (gs.combo >= 7) showComboPopup('🚀 超神！');
